@@ -1,6 +1,5 @@
 build/
 .gradle/
 .idea/
-libs/
 run/
 *.class
