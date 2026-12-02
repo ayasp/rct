@@ -1,0 +1,46 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "rctsummon"
+version = "0.1.0"
+displayName = "RCT Summon"
+description = '''
+Radical Cobblemon Trainers 用のアドオン。コマンドまたは「トレーナーの卵」で指定トレーナーを呼び出してバトルを開始する。
+'''
+
+[[dependencies.rctsummon]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.rctsummon]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.rctsummon]]
+modId = "cobblemon"
+type = "required"
+versionRange = "[1.8.2,1.9.0)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.rctsummon]]
+modId = "rctapi"
+type = "required"
+versionRange = "[0.16.2-beta,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.rctsummon]]
+modId = "rctmod"
+type = "required"
+versionRange = "[0.19.2-beta,)"
+ordering = "NONE"
+side = "BOTH"

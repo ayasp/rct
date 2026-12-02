@@ -1,0 +1,46 @@
+// NeoForge 1.21.1 向け。ModDevGradle を使用。
+// バージョン番号は NeoForge 公式テンプレートの最新値に合わせて確認してください。
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.78'   // 要確認
+}
+
+version = '0.1.0'
+group = 'kr.leegym.rctsummon'
+base { archivesName = 'rctsummon-neoforge-1.21.1' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = '21.1.200'                          // 要確認（NeoForge 21.1系の最新）
+    runs {
+        client { client() }
+        server { server() }
+    }
+    mods {
+        rctsummon { sourceSet sourceSets.main }
+    }
+}
+
+repositories {
+    maven { url 'https://maven.blamejared.com/' }  // Cobblemon / Architectury 用
+    maven { url 'https://maven.impactdev.net/repository/development/' }
+    flatDir { dirs 'libs' }
+}
+
+dependencies {
+    // 依存MOD（libs/ に配置したJARを参照。実行時にも必要）
+    compileOnly files('libs/rctmod-neoforge-1.21.1-0.19.2-beta.jar')
+    compileOnly files('libs/rctapi-neoforge-1.21.1-0.16.2-beta.jar')
+    runtimeOnly  files('libs/rctmod-neoforge-1.21.1-0.19.2-beta.jar')
+    runtimeOnly  files('libs/rctapi-neoforge-1.21.1-0.16.2-beta.jar')
+    // Cobblemon 本体は Maven から取得（バージョンは 1.8.x）
+    compileOnly 'com.cobblemon:neoforge:1.8.4+1.21.1'   // 要確認
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand 'version': project.version
+    }
+}
