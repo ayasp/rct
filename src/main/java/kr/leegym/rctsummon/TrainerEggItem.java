@@ -50,6 +50,9 @@ public class TrainerEggItem extends Item {
         if (trainerId == null || trainerId.isEmpty()) {
             return super.getName(stack);
         }
+        if (SummonLogic.NEXT_TOKEN.equals(trainerId)) {
+            return Component.literal("トレーナーの卵: 次の目標");
+        }
         return Component.literal("トレーナーの卵: " + trainerId);
     }
 }

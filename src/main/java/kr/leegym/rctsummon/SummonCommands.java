@@ -4,6 +4,8 @@ import com.gitlab.srcmc.rctmod.api.RCTMod;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -11,10 +13,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+
 /**
- * /rctsummon fight <trainer>   その場で指定トレーナーとバトル
- * /rctsummon egg <trainer>     指定トレーナーの卵を入手
- * どちらもOP権限（レベル2）が必要。
+ * /rctsummon next              現在のシリーズの次の目標とバトル（全員可）
+ * /rctsummon fight <trainer>   指定トレーナーとバトル（OP）。trainer に @next も可
+ * /rctsummon egg <trainer>     指定トレーナーの卵を入手（OP）。trainer に @next も可
  */
 public final class SummonCommands {
 
@@ -23,19 +28,22 @@ public final class SummonCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
                 Commands.literal("rctsummon")
-                        .requires(src -> src.hasPermission(2))
+                        .then(Commands.literal("next")
+                                .executes(ctx -> runFight(ctx, SummonLogic.NEXT_TOKEN)))
                         .then(Commands.literal("fight")
+                                .requires(src -> src.hasPermission(2))
                                 .then(Commands.argument("trainer", StringArgumentType.string())
                                         .suggests((ctx, builder) -> suggestTrainers(builder))
-                                        .executes(SummonCommands::runFight)))
+                                        .executes(ctx -> runFight(ctx, StringArgumentType.getString(ctx, "trainer")))))
                         .then(Commands.literal("egg")
+                                .requires(src -> src.hasPermission(2))
                                 .then(Commands.argument("trainer", StringArgumentType.string())
                                         .suggests((ctx, builder) -> suggestTrainers(builder))
                                         .executes(SummonCommands::runEgg)))
         );
     }
 
-    private static int runFight(CommandContext<CommandSourceStack> ctx) {
+    private static int runFight(CommandContext<CommandSourceStack> ctx, String trainerArg) {
         CommandSourceStack src = ctx.getSource();
         ServerPlayer player;
         try {
@@ -44,13 +52,13 @@ public final class SummonCommands {
             src.sendFailure(Component.literal("プレイヤーのみ実行できます。"));
             return 0;
         }
-        String trainerId = StringArgumentType.getString(ctx, "trainer");
-        SummonLogic.Result result = SummonLogic.fight(player, trainerId);
+        SummonLogic.Result result = SummonLogic.fight(player, trainerArg);
+        String message = result.message(trainerArg);
         if (result == SummonLogic.Result.OK) {
-            src.sendSuccess(() -> Component.literal(result.message(trainerId)), false);
+            src.sendSuccess(() -> Component.literal(message), false);
             return 1;
         }
-        src.sendFailure(Component.literal(result.message(trainerId)));
+        src.sendFailure(Component.literal(message));
         return 0;
     }
 
@@ -64,7 +72,8 @@ public final class SummonCommands {
             return 0;
         }
         String trainerId = StringArgumentType.getString(ctx, "trainer");
-        if (!RCTMod.getInstance().getTrainerManager().isValidId(trainerId)) {
+        if (!SummonLogic.NEXT_TOKEN.equals(trainerId)
+                && !RCTMod.getInstance().getTrainerManager().isValidId(trainerId)) {
             src.sendFailure(Component.literal("トレーナーID「" + trainerId + "」は存在しません。"));
             return 0;
         }
@@ -78,11 +87,10 @@ public final class SummonCommands {
         return 1;
     }
 
-    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestTrainers(
-            com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+    private static CompletableFuture<Suggestions> suggestTrainers(SuggestionsBuilder builder) {
+        var ids = RCTMod.getInstance().getTrainerManager().getAllData().map(Map.Entry::getKey);
         return SharedSuggestionProvider.suggest(
-                RCTMod.getInstance().getTrainerManager().getAllData()
-                        .map(java.util.Map.Entry::getKey),
+                java.util.stream.Stream.concat(java.util.stream.Stream.of(SummonLogic.NEXT_TOKEN), ids),
                 builder);
     }
 }
