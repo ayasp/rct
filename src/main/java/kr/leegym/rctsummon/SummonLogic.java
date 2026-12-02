@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Optional;
 
@@ -87,11 +88,32 @@ public final class SummonLogic {
         if (pos == null) {
             return Result.SPAWN_FAILED;
         }
-        TrainerMob mob = rct.getTrainerSpawner().attemptSpawnFor(player, trainerId, pos);
+        TrainerMob mob = forceSpawn(rct, player, trainerId, pos);
         if (mob == null) {
             return Result.SPAWN_FAILED;
         }
         return rct.makeBattle(mob, player) ? Result.OK : Result.BATTLE_FAILED;
+    }
+
+    private static Method spawnForMethod;
+
+    /**
+     * RCT の attemptSpawnFor は確率判定や同名トレーナーの重複判定で大半が弾かれるため、
+     * 判定を省いて内部の spawnFor を直接呼ぶ（座標の安全確認は findSpawnPos で済ませている）。
+     */
+    private static TrainerMob forceSpawn(RCTMod rct, ServerPlayer player, String trainerId, BlockPos pos) {
+        try {
+            if (spawnForMethod == null) {
+                Method m = rct.getTrainerSpawner().getClass().getDeclaredMethod(
+                        "spawnFor", net.minecraft.world.entity.player.Player.class, String.class,
+                        BlockPos.class, boolean.class, boolean.class);
+                m.setAccessible(true);
+                spawnForMethod = m;
+            }
+            return (TrainerMob) spawnForMethod.invoke(rct.getTrainerSpawner(), player, trainerId, pos, false, false);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("RCT の spawnFor を呼び出せませんでした", e);
+        }
     }
 
     /**

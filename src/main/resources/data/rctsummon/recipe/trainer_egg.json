@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "AAA",
+    "AAA"
+  ],
+  "key": {
+    "A": { "item": "cobblemon:poke_ball" }
+  },
+  "result": {
+    "id": "rctsummon:trainer_egg",
+    "count": 1,
+    "components": {
+      "rctsummon:trainer_id": "@next"
+    }
+  }
+}
